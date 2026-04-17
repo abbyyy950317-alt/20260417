@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>互動式設計 413730796 - 柔和監考助手</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- 強制定義色彩主題：柔和粉白 --- */
+        :root {
+            /* 亮色模式 (預設：白底黑字) */
+            --bg-color: #FFF0F5;      /* 極淡櫻花粉背景 */
+            --card-bg: #FFFFFF;       /* 純白卡片 */
+            --text-main: #555555;     /* 深灰文字 (比純黑溫和) */
+            --text-sub: #888888;      /* 淺灰文字 */
+            --primary-pink: #FFB6C1;  /* 主要粉紅色 (按鈕) */
+            --primary-hover: #FFA07A; /* 按鈕 Hover 色 (淡橘) */
+            --border-color: #FFE4E1;  /* 溫和的邊框色 */
+            --shadow: 0 4px 15px rgba(255, 182, 193, 0.15); /* 粉色系微妙陰影 */
+        }
+
+        /* 深色模式 (黑底白字：也調整為較溫和的深色) */
+        .dark-mode {
+            --bg-color: #2D2D2D;      /* 深灰背景 */
+            --card-bg: #3D3D3D;       /* 較淺的深灰卡片 */
+            --text-main: #EEEEEE;     /* 近純白文字 */
+            --text-sub: #AAAAAA;      /* 淺灰文字 */
+            --primary-pink: #FFC0CB;  /* 亮粉紅 */
+            --primary-hover: #FFB6C1; /* Hover 粉紅 */
+            --border-color: #555555;  /* 深色邊框 */
+            --shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        /* --- 基礎樣式 --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Noto Sans TC', sans-serif;
+            transition: all 0.4s ease;
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        #app {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        /* --- 通用卡片樣式 --- */
+        .cute-card {
+            background-color: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            padding: 25px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+
+        /* --- 標題區域 --- */
+        .header-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        h1 {
+            font-size: 1.6rem;
+            color: var(--text-main);
+            font-weight: 700;
+        }
+
+        .tkue-btn {
+            background-color: transparent;
+            color: var(--text-sub);
+            border: 1px solid var(--border-color);
+            padding: 8px 16px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-size: 14px;
+            transition: 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .tkue-btn:hover {
+            background-color: var(--border-color);
+            color: var(--text-main);
+        }
+
+        /* --- 工具按鈕列 --- */
+        .toolbar {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        .tool-btn {
+            background-color: var(--card-bg);
+            color: var(--text-main);
+            border: 2px solid var(--border-color);
+            padding: 15px;
+            border-radius: 15px;
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .tool-btn i { font-size: 1.3rem; color: var(--primary-pink); }
+
+        .tool-btn:hover {
+            background-color: #FFF5F5;
+            border-color: var(--primary-pink);
+            transform: translateY(-2px);
+        }
+
+        /* 按鈕啟動狀態 */
+        .tool-btn.active {
+            background-color: var(--primary-pink);
+            color: white;
+            border-color: var(--primary-pink);
+        }
+        .tool-btn.active i { color: white; }
+
+        /* 深色模式下的 hover 調整 */
+        .dark-mode .tool-btn:hover { background-color: #4A4A4A; }
+
+        /* --- 時間顯示面板 --- */
+        .display-panel {
+            text-align: center;
+            border: 2px dashed var(--primary-pink); /* 虛線邊框更溫和 */
+        }
+
+        .time-label {
+            color: var(--text-sub);
+            font-size: 14px;
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+        }
+
+        .time-value {
+            font-size: 4rem;
+            font-weight: 700;
+            font-family: 'Courier New', Courier, monospace; /* 等寬字體數字 */
+            color: var(--text-main);
+            letter-spacing: 2px;
+        }
+
+        /* --- 輸入與資訊區域 --- */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .section-title {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background-color: var(--card-bg);
+            color: var(--text-main);
+            font-size: 14px;
+            transition: 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary-pink);
+            box-shadow: 0 0 0 3px rgba(255, 182, 193, 0.2);
+        }
+
+        .start-btn {
+            background-color: var(--primary-pink);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            width: 100%;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .start-btn:hover { background-color: var(--primary-hover); }
+
+        .info-display {
+            border-left: 4px solid var(--primary-pink);
+            padding-left: 15px;
+        }
+
+        .info-item { margin-bottom: 10px; }
+        .info-label { color: var(--text-sub); font-size: 12px; }
+        .info-val { font-size: 16px; font-weight: 500; }
+
+        /* --- 手機版響應式設計 --- */
+        @media (max-width: 650px) {
+            .toolbar { grid-template-columns: 1fr; }
+            .main-content { grid-template-columns: 1fr; }
+            .time-value { font-size: 2.8rem; }
+            .header-section { justify-content: center; text-align: center; }
+        }
+
+        /* --- 注音模式 CSS 技術 (Ruby) --- */
+        /* 預設隱藏 ruby 文字 */
+        ruby rt { display: none; }
+
+        /* 當啟動 zhuyin-mode 時顯示 */
+        .zhuyin-mode ruby rt {
+            display: block;
+            font-size: 10px;
+            color: var(--primary-hover);
+            font-weight: 400;
+            line-height: 1;
+            margin-top: -3px;
+        }
+    </style>
+</head>
+<body :class="{ 'dark-mode': isDark, 'zhuyin-mode': hasZhuyin }">
+
+<div id="app">
+    <div class="cute-card header-section">
+        <h1>
+            <ruby>互動式設計<rt>ㄏㄨˋ ㄉㄨㄥˋ ㄕˋ ㄕㄜˋ ㄐㄧˋ</rt></ruby> 
+            413730796
+        </h1>
+        <a href="https://www.et.tku.edu.tw/" target="_blank" class="tkue-btn">
+            <i class="fas fa-school"></i> 淡江教科系
+        </a>
+    </div>
+
+    <div class="toolbar cute-card">
+        <button @click="toggleTimeMode" class="tool-btn" :class="{active: isCountDown}">
+            <i class="fas" :class="isCountDown ? 'fa-hourglass-end' : 'fa-clock'"></i>
+            <span>{{ isCountDown ? '倒數計時' : '現在時間' }}</span>
+        </button>
+        <button @click="toggleZhuyin" class="tool-btn" :class="{active: hasZhuyin}">
+            <i class="fas fa-spell-check"></i>
+            <span>{{ hasZhuyin ? '移除注音' : '加上注音' }}</span>
+        </button>
+        <button @click="toggleTheme" class="tool-btn">
+            <i class="fas" :class="isDark ? 'fa-sun' : 'fa-moon'"></i>
+            <span>{{ isDark ? '白底黑字' : '黑底白字' }}</span>
+        </button>
+    </div>
+
+    <div class="cute-card display-panel">
+        <div class="time-label">
+            <i class="fas fa-satellite-dish"></i> 
+            {{ isCountDown ? '考試剩餘時間' : '現在系統時間' }}
+        </div>
+        <div class="time-value">
+            <template v-if="!isCountDown">{{ currentTime }}</template>
+            <template v-else>{{ countDownText }}</template>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="cute-card">
+            <div class="section-title"><i class="fas fa-edit"></i> 監考資料</div>
+            <div class="input-group">
+                <input v-model="formData.time" placeholder="輸入考試分鐘 (如: 100)" type="number">
+                <input v-model="formData.subject" placeholder="輸入科目名稱">
+                <input v-model="formData.teacher" placeholder="輸入監考老師姓名">
+                <button @click="startTimer" v-if="isCountDown" class="start-btn">
+                    <i class="fas fa-play"></i> 開始倒數
+                </button>
+            </div>
+        </div>
+
+        <div class="cute-card info-display">
+            <div class="section-title"><i class="fas fa-info-circle"></i> 當前資訊</div>
+            <div class="info-item">
+                <div class="info-label">科目</div>
+                <div class="info-val">
+                    <ruby>{{ formData.subject || '---' }}<rt>ㄎㄜ ㄇㄨˋ</rt></ruby>
+                </div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">老師</div>
+                <div class="info-val">
+                    <ruby>{{ formData.teacher || '---' }}<rt>ㄌㄠˇ ㄕ</rt></ruby>
+                </div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">時間 (分鐘)</div>
+                <div class="info-val">{{ formData.time || '---' }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const { createApp, ref, onMounted, onUnmounted } = Vue;
+
+    createApp({
+        setup() {
+            // 狀態控制
+            const isDark = ref(false);
+            const hasZhuyin = ref(false);
+            const isCountDown = ref(false);
+            
+            // 時間相關
+            const currentTime = ref('');
+            const countDownSeconds = ref(0);
+            const countDownText = ref('00:00');
+            let clockTimer = null; // 系統時間計時器
+            let countdownInterval = null; // 倒數計時器
+
+            // 表單資料
+            const formData = ref({ time: '', subject: '', teacher: '' });
+
+            // [功能] 更新現在時間
+            const updateClock = () => {
+                const now = new Date();
+                const h = now.getHours().toString().padStart(2, '0');
+                const m = now.getMinutes().toString().padStart(2, '0');
+                const s = now.getSeconds().toString().padStart(2, '0');
+                currentTime.value = `${h}:${m}:${s}`;
+            };
+
+            // [按鈕 3] 切換主題 (黑白模式)
+            const toggleTheme = () => isDark.value = !isDark.value;
+
+            // [按鈕 2] 切換注音模式 (使用 CSS Ruby)
+            const toggleZhuyin = () => hasZhuyin.value = !hasZhuyin.value;
+
+            // [按鈕 1] 切換模式 (時間/倒數)
+            const toggleTimeMode = () => {
+                isCountDown.value = !isCountDown.value;
+                if (!isCountDown.value) {
+                    clearInterval(countdownInterval);
+                }
+            };
+
+            // [動作] 開始倒數計時
+            const startTimer = () => {
+                clearInterval(countdownInterval);
+                const minutes = parseInt(formData.value.time);
+                
+                if (!minutes || minutes <= 0) return alert("請輸入有效時間！");
+                
+                countDownSeconds.value = minutes * 60;
+                renderCountDown();
+                
+                countdownInterval = setInterval(() => {
+                    if (countDownSeconds.value > 0) {
+                        countDownSeconds.value--;
+                        renderCountDown();
+                    } else {
+                        clearInterval(countdownInterval);
+                        countDownText.value = "00:00";
+                        alert("🔴 時間到！");
+                    }
+                }, 1000);
+            };
+
+            // 渲染倒數文字
+            const renderCountDown = () => {
+                const mins = Math.floor(countDownSeconds.value / 60);
+                const secs = countDownSeconds.value % 60;
+                countDownText.value = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            }
+
+            // --- 生命週期鉤子 ---
+            onMounted(() => {
+                updateClock();
+                clockTimer = setInterval(updateClock, 1000);
+            });
+
+            onUnmounted(() => {
+                clearInterval(clockTimer);
+                clearInterval(countdownInterval);
+            });
+
+            return {
+                isDark, hasZhuyin, isCountDown,
+                currentTime, countDownText, formData,
+                toggleTheme, toggleZhuyin, toggleTimeMode, startTimer
+            };
+        }
+    }).mount('#app');
+</script>
+
+</body>
+</html>
